@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurakshaAlert — Offline Car Accident Alert System</title>
+<style>
+  :root { color-scheme:dark; --bg:#070b14; --panel:rgba(15,24,40,.78); --line:rgba(132,163,204,.16); --muted:#91a5bd; --cyan:#65e8f4; --blue:#6798ff; --red:#ff6677; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Arial,sans-serif; }
+  body { background:radial-gradient(ellipse at 75% -15%,rgba(26,86,139,.3),transparent 38%),radial-gradient(ellipse at 0% 40%,rgba(31,59,101,.15),transparent 35%),var(--bg); color:#e6edf3; min-height:100vh; }
+  header { background:rgba(9,17,30,.78); backdrop-filter:blur(18px); padding:14px clamp(14px,4vw,48px); display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10;}
+  .logo { font-size:1.4rem; font-weight:800; color:#4dd0e1; letter-spacing:1px;}
+  .logo span { color:#ff5252; }
+  .badge { background:rgba(48,89,139,.2); color:#9dcaff; font-size:.67rem; padding:6px 10px; border-radius:20px; border:1px solid rgba(95,150,219,.28); letter-spacing:.04em; white-space:nowrap;}
+  nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;}
+  nav button { background:transparent; color:#aabbd0; border:1px solid transparent; padding:8px 12px; border-radius:9px; cursor:pointer; font-weight:600; font-size:.82rem; transition:background .2s,border-color .2s,color .2s;}
+  nav button:hover, nav button.active { background:rgba(75,133,197,.16); border-color:rgba(104,166,229,.2); color:#eaf5ff; }
+  .page { display:none; padding:28px clamp(16px,4vw,48px) 56px; max-width:1280px; margin:0 auto; }
+  .page.active { display:block; }
+  h1 { font-size:clamp(1.55rem,3vw,2.1rem); letter-spacing:-.04em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.92rem; margin-bottom:20px; line-height:1.6; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; }
+  .card { background:linear-gradient(145deg,rgba(20,32,52,.9),rgba(12,21,36,.88)); border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:0 16px 38px rgba(0,0,0,.14); transition:transform .22s,border-color .22s,box-shadow .22s; }
+  .card:hover { transform:translateY(-2px); border-color:rgba(101,232,244,.25); box-shadow:0 20px 46px rgba(0,0,0,.22); }
+  .card h3 { color:#9adfff; margin-bottom:12px; font-size:1rem; letter-spacing:-.01em; }
+  .stat { font-size:2.1rem; font-weight:800; color:var(--cyan); letter-spacing:-.05em; }
+  .stat.red { color:#ff8290; } .stat.green { color:#76edc2; }
+  label { display:block; margin:10px 0 4px; font-size:.82rem; color:#9fc0e0;}
+  input, select, textarea { width:100%; background:rgba(5,12,23,.68); border:1px solid rgba(113,153,202,.25); color:#e6edf3; padding:12px; border-radius:10px; font-size:.9rem; outline:none; transition:border-color .2s,box-shadow .2s;}
+  input:focus,select:focus,textarea:focus { border-color:rgba(101,232,244,.7); box-shadow:0 0 0 3px rgba(101,232,244,.1); }
+  .sos { background:linear-gradient(135deg,#ff4a62,#a91f42); color:#fff; border:1px solid rgba(255,255,255,.16); font-size:1.08rem; font-weight:900; padding:22px; border-radius:16px; width:100%; cursor:pointer; box-shadow:0 10px 32px rgba(255,23,68,.2); letter-spacing:.04em; transition:transform .2s,box-shadow .2s;}
+  .sos:hover { transform:translateY(-2px); box-shadow:0 15px 40px rgba(255,23,68,.32); }
+  .sos:active { transform:scale(.97); }
+  table { width:100%; border-collapse:collapse; font-size:.82rem; }
+  th { background:#142843; color:#8fd3ff; padding:11px; text-align:left; }
+  td { padding:10px; border-bottom:1px solid rgba(132,163,204,.13); }
+  tr:hover td { background:rgba(42,72,111,.22); }
+  .pill { padding:3px 9px; border-radius:12px; font-size:.72rem; font-weight:700;}
+  .pill.sent { background:#0f3d2e; color:#69f0ae;} .pill.pending { background:#4a3410; color:#ffd54f;} .pill.crit { background:#4d1010; color:#ff8a80;}
+  .log { background:#070d16; border:1px solid #1f3a5f; border-radius:10px; padding:14px; height:300px; overflow:auto; font-family:Consolas,monospace; font-size:.78rem; line-height:1.7; }
+  .log .ok { color:#69f0ae;} .log .warn { color:#ffd54f;} .log .err { color:#ff8a80;} .log .info{ color:#82b1ff;}
+  .mode { display:inline-flex; align-items:center; gap:8px; background:rgba(19,44,71,.55); padding:9px 14px; border-radius:10px; border:1px solid rgba(91,140,194,.24); margin:16px 0; font-size:.82rem; color:#b8cce2;}
+  .dot { width:11px; height:11px; border-radius:50%; background:#69f0ae; box-shadow:0 0 10px #69f0ae; animation:pulse 1.5s infinite;}
+  @keyframes pulse { 50% { opacity:.4;} }
+  .dot.off { background:#ffd54f; box-shadow:0 0 10px #ffd54f; }
+  .btn { background:linear-gradient(135deg,#2366bd,#194b92); color:#fff; border:1px solid rgba(133,182,242,.14); padding:10px 16px; border-radius:10px; cursor:pointer; font-weight:700; margin:10px 8px 0 0; transition:filter .2s,transform .2s;}
+  .btn:hover { filter:brightness(1.18); transform:translateY(-1px); }
+  .note { background:rgba(21,34,56,.78); border:1px solid rgba(90,145,204,.14); border-left:3px solid #4dd0e1; padding:12px 15px; font-size:.84rem; color:#b4cbe4; border-radius:10px; margin-top:12px; line-height:1.65;}
+  .safety-list { padding-left:20px; color:#b8cfe6; font-size:.88rem; line-height:1.8; }
+  .safety-list li + li { margin-top:6px; }
+  .action-link { display:inline-flex; align-items:center; justify-content:center; background:#1565c0; color:#fff; text-decoration:none; padding:10px 16px; border-radius:8px; font-weight:700; margin:8px 8px 0 0; }
+  .action-link:hover { background:#1e88e5; }
+  .action-link.emergency { background:#b71c1c; }
+  .action-link.emergency:hover { background:#d32f2f; }
+  .facility-result { color:#b8cfe6; font-size:.88rem; line-height:1.7; margin-top:10px; }
+  .hero { position:relative; isolation:isolate; overflow:hidden; min-height:270px; display:flex; align-items:center; padding:clamp(24px,5vw,52px); margin:0 0 24px; border:1px solid rgba(101,174,225,.2); border-radius:24px; background:radial-gradient(ellipse at 80% 45%,rgba(25,112,148,.22),transparent 40%),linear-gradient(125deg,#101d31,#0c1421 66%); box-shadow:0 28px 70px rgba(0,0,0,.24); }
+  .hero-copy { position:relative; z-index:1; max-width:500px; pointer-events:none; }
+  .eyebrow { color:#7ce6ee; font-size:.7rem; font-weight:800; letter-spacing:.18em; text-transform:uppercase; margin-bottom:14px; }
+  .hero h1 { font-size:clamp(2rem,4vw,3.35rem); line-height:1.03; max-width:480px; }
+  .hero p { color:#a7bad0; max-width:410px; line-height:1.65; margin-top:14px; font-size:.93rem; }
+  #safetyScene { position:absolute; inset:0 0 0 32%; z-index:0; }
+  #safetyScene canvas { width:100%; height:100%; display:block; }
+  .hero::after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:linear-gradient(90deg,#101b2c 4%,rgba(16,27,44,.95) 30%,rgba(16,27,44,.1) 78%,rgba(16,27,44,.12)); }
+  .hero-chip { display:inline-flex; align-items:center; gap:8px; margin-top:18px; color:#b7d8f6; background:rgba(19,43,66,.66); border:1px solid rgba(105,174,221,.22); border-radius:30px; padding:8px 12px; font-size:.74rem; }
+  .hero-chip span { width:7px; height:7px; border-radius:50%; background:#6ce3b0; box-shadow:0 0 12px #6ce3b0; }
+  .scene-toolbar { display:grid; grid-template-columns:minmax(220px,1fr) minmax(100px,200px) auto; align-items:center; gap:16px; margin:-8px 0 26px; padding:14px 16px; background:rgba(13,23,39,.8); border:1px solid var(--line); border-radius:15px; }
+  .scene-state { display:flex; align-items:center; gap:11px; min-width:0; }
+  .scene-state-indicator { width:9px; height:9px; flex:none; border-radius:50%; background:#6ce3b0; box-shadow:0 0 13px rgba(108,227,176,.8); }
+  .scene-state strong,.scene-state small { display:block; }
+  .scene-state strong { color:#e7f2ff; font-size:.82rem; }
+  .scene-state small { margin-top:3px; color:var(--muted); font-size:.72rem; line-height:1.4; }
+  .scene-progress { height:5px; overflow:hidden; background:rgba(124,159,197,.16); border-radius:5px; }
+  .scene-progress span { display:block; width:0; height:100%; background:linear-gradient(90deg,#65e8f4,#71e6b5); border-radius:inherit; }
+  .scene-buttons { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+  .scene-button { background:rgba(37,66,100,.42); border:1px solid rgba(117,158,203,.22); color:#c8d8eb; padding:8px 10px; border-radius:8px; font-size:.72rem; font-weight:700; cursor:pointer; transition:background .2s,border-color .2s,color .2s; }
+  .scene-button:hover,.scene-button:focus-visible { background:rgba(49,113,160,.45); border-color:rgba(101,232,244,.48); color:#fff; outline:none; }
+  #safetyScene canvas { cursor:grab; touch-action:pan-y; }
+  #safetyScene canvas:active { cursor:grabbing; }
+  .alert-intro { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin-bottom:18px; }
+  .alert-call { flex:none; }
+  .alert-layout { display:grid; grid-template-columns:minmax(280px,.88fr) minmax(0,1.12fr); gap:18px; align-items:stretch; }
+  .incident-preview { display:flex; flex-direction:column; }
+  .incident-preview-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .incident-status { display:inline-flex; align-items:center; gap:7px; color:#b8cce2; font-size:.72rem; white-space:nowrap; }
+  .incident-status::before { content:""; width:7px; height:7px; border-radius:50%; background:#63dfb2; box-shadow:0 0 10px rgba(99,223,178,.7); }
+  .incident-status.severity-critical::before { background:#ff6677; box-shadow:0 0 10px rgba(255,102,119,.75); }
+  .incident-status.severity-major::before { background:#ffc36a; box-shadow:0 0 10px rgba(255,195,106,.7); }
+  .incident-status.severity-minor::before { background:#63dfb2; box-shadow:0 0 10px rgba(99,223,178,.7); }
+  .incident-canvas { position:relative; min-height:220px; overflow:hidden; margin:4px 0 12px; border:1px solid rgba(95,154,205,.17); border-radius:14px; background:radial-gradient(ellipse at 50% 65%,rgba(35,91,129,.3),transparent 62%),linear-gradient(145deg,#0b1727,#101d30); }
+  #incidentScene { position:absolute; inset:0; }
+  #incidentScene canvas { display:block; width:100%; height:100%; }
+  .incident-scene-caption { position:absolute; left:12px; bottom:10px; padding:6px 9px; border:1px solid rgba(134,177,218,.16); border-radius:8px; background:rgba(7,14,24,.75); color:#aabed4; font-size:.68rem; pointer-events:none; }
+  .incident-status-text { min-height:40px; margin:2px 0 4px; color:#aabed4; font-size:.82rem; line-height:1.55; }
+  .incident-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; }
+  .incident-fields .field-wide { grid-column:1/-1; }
+  .incident-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .incident-actions .btn { margin:0; }
+  .callout-link { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:9px 14px; border:1px solid rgba(255,111,132,.35); border-radius:10px; color:#ffd5dc; background:rgba(139,31,53,.28); font-size:.82rem; font-weight:800; text-decoration:none; }
+  .callout-link:hover { background:rgba(173,42,66,.42); }
+  .demo-label { color:#91a5bd; font-size:.75rem; line-height:1.5; }
+  .severity-critical { color:#ff8897; }
+  .severity-major { color:#ffd27b; }
+  .severity-minor { color:#83e5bb; }
+  .alert-callout { background:linear-gradient(110deg,rgba(114,24,47,.36),rgba(59,25,43,.22)); border-color:rgba(255,112,133,.25); }
+  footer { text-align:center; color:#6f849d; font-size:.75rem; padding:26px; border-top:1px solid rgba(132,163,204,.1); }
+  @media(max-width:760px){ header{flex-wrap:wrap;} nav { width:100%; overflow-x:auto; flex-wrap:nowrap; margin:0; padding-bottom:2px;} nav button{white-space:nowrap;} }
+  @media(max-width:900px){ .scene-toolbar { grid-template-columns:1fr auto; } .scene-progress { display:none; } .alert-layout { grid-template-columns:1fr; } }
+  @media(max-width:640px){ .logo{font-size:1.05rem;} header{padding:10px 12px;} .badge {margin-left:auto;} .page{padding-top:20px;} .hero{min-height:320px;align-items:flex-start;border-radius:18px;} #safetyScene{inset:30% 0 0 0;} .hero::after{background:linear-gradient(180deg,#101b2c 3%,rgba(16,27,44,.9) 43%,rgba(16,27,44,.06) 100%);} .hero-copy{max-width:100%;} .scene-toolbar { grid-template-columns:1fr; gap:10px; margin-top:-12px; } .scene-buttons { justify-content:flex-start; } .alert-intro { display:block; } .alert-call { margin-top:4px; } .incident-fields { grid-template-columns:1fr; } .incident-fields .field-wide { grid-column:auto; } }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
+</style>
+<script type="module" src="/src/suraksha-alert.js"></script>
+</head>
+<body>
+<header>
+  <div class="logo">🛡️ Suraksha<span>Alert</span></div>
+  <div class="badge">DEMO ONLY • NO LIVE DISPATCH</div>
+  <nav>
+    <button class="active" onclick="show('dash',this)">Dashboard</button>
+    <button onclick="show('alert',this)">Accident Alert</button>
+    <button onclick="show('db',this)">Database</button>
+    <button onclick="show('offline',this)">Offline Network</button>
+    <button onclick="show('safety',this)">Safety &amp; Facilities</button>
+  </nav>
+</header>
+
+<!-- DASHBOARD -->
+<div class="page active" id="dash">
+  <section class="hero" aria-label="Suraksha Alert safety dashboard">
+    <div id="safetyScene" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <div class="eyebrow">Road safety response concept</div>
+      <h1>Every second deserves a safer response.</h1>
+      <p>Explore a connected safety concept with location tools, incident records, and practical roadside guidance.</p>
+      <div class="hero-chip"><span></span> Interactive 3D route visualization</div>
+    </div>
+  </section>
+  <section class="scene-toolbar" aria-label="Interactive 3D route controls">
+    <div class="scene-state">
+      <span class="scene-state-indicator" aria-hidden="true"></span>
+      <div>
+        <strong id="sceneStatus" role="status">Route simulation running</strong>
+        <small id="sceneInstructions">Drag to rotate, scroll to zoom, or choose a checkpoint.</small>
+      </div>
+    </div>
+    <div class="scene-progress" role="progressbar" aria-label="Vehicle progress along the conceptual route" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48">
+      <span id="sceneProgress"></span>
+    </div>
+    <div class="scene-buttons">
+      <button class="scene-button" id="scenePause" type="button" aria-pressed="false">Pause route</button>
+      <button class="scene-button" type="button" data-checkpoint="0">Checkpoint A</button>
+      <button class="scene-button" type="button" data-checkpoint="1">Checkpoint B</button>
+      <button class="scene-button" id="sceneReset" type="button">Reset view</button>
+    </div>
+  </section>
+  <h1>Control Dashboard</h1>
+  <p class="sub">Local demo dashboard — alert records are stored in this browser only.</p>
+  <div class="note alert-callout" role="status">Demo only: this page does not send alerts, SMS, or dispatch emergency services. In a real emergency in India, call 112.</div>
+  <div class="mode"><span class="dot" id="netDot"></span> <span id="netTxt">Internet: CHECKING</span> &nbsp;|&nbsp; Demo mode: local only</div>
+  <div class="grid">
+    <div class="card"><h3>Total Alerts (DB)</h3><div class="stat" id="stTotal">0</div></div>
+    <div class="card"><h3>Critical Demo Records</h3><div class="stat red" id="stCrit">0</div></div>
+    <div class="card"><h3>Demo Alerts Stored</h3><div class="stat green" id="stSent">0</div></div>
+    <div class="card"><h3>Nearest Sample Station</h3><div class="stat" id="stNear" style="font-size:1.2rem;">—</div></div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <h3>System Log</h3>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<!-- ALERT FORM -->
+<div class="page" id="alert">
+  <div class="alert-intro">
+    <div>
+      <div class="eyebrow">Incident response simulator</div>
+      <h1>Accident Alert</h1>
+      <p class="sub">Review incident details and preview the response flow. Nothing is sent to responders.</p>
+    </div>
+    <a class="callout-link alert-call" href="tel:112">🚨 Real emergency? Call 112</a>
+  </div>
+  <div class="note alert-callout" role="note">Demo mode: “Simulate impact” only updates this visual preview. “Save demo incident” stores a local browser record; it does not call or message anyone.</div>
+  <div class="alert-layout" style="margin-top:18px;">
+    <section class="card incident-preview" aria-labelledby="incidentPreviewTitle">
+      <div class="incident-preview-head">
+        <h3 id="incidentPreviewTitle">3D Incident Preview</h3>
+        <span class="incident-status" id="incidentBadge">System ready</span>
+      </div>
+      <div class="incident-canvas">
+        <div id="incidentScene" aria-hidden="true"></div>
+        <div class="incident-scene-caption">Interactive concept · not live tracking</div>
+      </div>
+      <p class="incident-status-text" id="incidentStatus" role="status">Choose a severity or preview a simulated impact to see the scene update.</p>
+      <button class="sos" type="button" onclick="triggerSOS()">Preview Critical Impact</button>
+      <p class="demo-label" style="margin-top:10px;">This does not use a crash sensor, request GPS, or contact emergency services.</p>
+    </section>
+    <section class="card" aria-labelledby="incidentFormTitle">
+      <h3 id="incidentFormTitle">Incident details</h3>
+      <div class="incident-fields">
+        <div>
+          <label for="sev">Severity</label>
+          <select id="sev">
+            <option value="Critical">Critical — immediate danger</option>
+            <option value="Major">Major — serious injury</option>
+            <option value="Minor">Minor — less serious injury</option>
+          </select>
+        </div>
+        <div>
+          <label for="pax">People involved</label>
+          <input id="pax" type="number" value="1" min="1" max="20" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <label for="dName">Driver name <span class="demo-label">(optional)</span></label>
+          <input id="dName" maxlength="80" autocomplete="name" placeholder="Unknown">
+        </div>
+        <div>
+          <label for="vNum">Vehicle number <span class="demo-label">(optional)</span></label>
+          <input id="vNum" maxlength="24" autocomplete="off" placeholder="Not captured">
+        </div>
+        <div class="field-wide">
+          <label for="gps">Incident location (latitude, longitude)</label>
+          <input id="gps" inputmode="decimal" autocomplete="off" placeholder="Detect location or enter coordinates">
+          <button class="btn" type="button" onclick="getGPS()">📡 Detect my location</button>
+          <span class="demo-label">GPS permission is optional; enter coordinates manually if unavailable. Coordinates stay in this local demo.</span>
+        </div>
+        <div class="field-wide">
+          <label for="notes">Landmarks or notes <span class="demo-label">(optional)</span></label>
+          <textarea id="notes" rows="3" maxlength="300" placeholder="Road name, direction, nearby landmark…"></textarea>
+        </div>
+      </div>
+      <div class="incident-actions">
+        <button class="btn" type="button" style="background:#a82d43;" onclick="sendAlert()">Save demo incident locally</button>
+        <span class="demo-label">Requires valid coordinates.</span>
+      </div>
+      <div id="sendResult" aria-live="polite" style="margin-top:12px;"></div>
+    </section>
+  </div>
+</div>
+
+<!-- DATABASE -->
+<div class="page" id="db">
+  <h1>Database (localStorage engine — demo)</h1>
+  <p class="sub">Sample station records and demo alerts stored in this browser. Directory entries and contact details are not verified.</p>
+  <div class="card" style="margin-bottom:16px;">
+    <h3>🏥 Hospitals & 🚔 Police Stations Master DB</h3>
+    <table id="stationTable"></table>
+  </div>
+  <div class="card">
+    <h3>📋 Alerts Log Table</h3>
+    <table id="alertTable"></table>
+    <button class="btn" onclick="clearAlerts()" style="background:#37474f;">Clear All Alerts</button>
+  </div>
+</div>
+
+<!-- SAFETY & FACILITIES -->
+<div class="page" id="safety">
+  <h1>Safety &amp; Facilities</h1>
+  <p class="sub">Practical actions and general guidance. Use your judgement and follow emergency operator instructions.</p>
+  <div class="card">
+    <h3>🚨 Need urgent help?</h3>
+    <p style="color:#b8cfe6;line-height:1.7;">If anyone is in immediate danger or seriously injured in India, call the national emergency number. Do not rely on this demo to notify anyone.</p>
+    <a class="action-link emergency" href="tel:112">Call 112</a>
+    <button class="btn" onclick="getGPS()">📡 Get My Location</button>
+    <label for="safetyGps">Current location (latitude, longitude)</label>
+    <input id="safetyGps" aria-describedby="locationHelp" placeholder="Use Get My Location or enter coordinates" />
+    <p id="locationHelp" class="facility-result">Location access requires your permission. Coordinates stay in this page unless you choose to share or open a map.</p>
+    <button class="btn" onclick="shareLocation()">Share Location</button>
+    <button class="btn" onclick="openMap()">Open Map</button>
+    <div id="facilityResult" class="facility-result" aria-live="polite"></div>
+  </div>
+  <div class="grid" style="margin-top:16px;">
+    <div class="card">
+      <h3>🩹 At the scene</h3>
+      <ul class="safety-list">
+        <li>Make the scene safer only if you can do so without putting yourself in danger; watch for traffic, fire, fuel, and electrical hazards.</li>
+        <li>Call 112 and give the location, number of injured people, and immediate hazards. Keep the line open for instructions.</li>
+        <li>Do not move an injured person unless there is immediate danger. Avoid moving their head or neck; do not remove a helmet.</li>
+        <li>If there is heavy bleeding, apply firm direct pressure with clean cloth or dressing if it is safe. Do not remove an embedded object.</li>
+        <li>Keep the person warm and reassured. Do not give food, drink, or medication.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🦺 Prevent a secondary collision</h3>
+      <ul class="safety-list">
+        <li>Move yourself and others away from traffic to a protected place when safe.</li>
+        <li>Use hazard lights. Place a warning triangle only when you can do so safely and in accordance with local rules.</li>
+        <li>Do not stand between vehicles or near a blind bend. Do not approach a smoking or burning vehicle.</li>
+        <li>Give responders clear landmarks and the direction of travel; follow instructions from emergency operators.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🏥 Nearby directory (demo data)</h3>
+      <p style="color:#b8cfe6;line-height:1.7;">The built-in police and hospital list contains sample records, not a verified live directory. Confirm facilities and phone numbers independently; for urgent help call 112.</p>
+      <div id="nearestFacilities" class="facility-result">Enter or detect a location above to view nearest sample entries.</div>
+    </div>
+  </div>
+  <div class="note"><b>Important:</b> This page is a portfolio demonstration, not a medical guide or emergency service. Guidance here is general; follow the emergency operator and trained responders.</div>
+</div>
+
+<!-- OFFLINE NETWORK -->
+<div class="page" id="offline">
+  <h1>Internet के बिना कैसे काम करता है?</h1>
+  <p class="sub">Conceptual 3-layer architecture. The capabilities below are not implemented by this browser demo.</p>
+  <div class="grid">
+    <div class="card"><h3>1️⃣ In-Car Hardware</h3>
+      <p style="font-size:.85rem;line-height:1.8;color:#b8cfe6;">
+      • Crash sensor (MPU6050 accelerometer) + airbag trigger<br>
+      • GPS module (NEO-6M) — location fix<br>
+      • ESP32 microcontroller — सब कुछ control<br>
+      • GSM module (SIM800L) — SMS भेजने के लिए<br>
+      • Offline maps chip — nearest station lookup बिना internet</p></div>
+    <div class="card"><h3>2️⃣ No-Internet Transport</h3>
+      <p style="font-size:.85rem;line-height:1.8;color:#b8cfe6;">
+      • Internet मिले → HTTPS API push (fastest)<br>
+      • Internet न मिले → <b>automatic SMS</b> निकटतम police station + hospital को<br>
+      • SMS में encoded location code + severity<br>
+      • Receipt के लिए GSM ack monitoring</p></div>
+    <div class="card"><h3>3️⃣ Server Sync & Routing</h3>
+      <p style="font-size:.85rem;line-height:1.8;color:#b8cfe6;">
+      • SMS gateway server alert को DB में लिखता है<br>
+      • Geo-routing engine nearest 2 police + 2 hospital चुनता है<br>
+      • Dashboard, ambulance dispatch, FIR auto-draft<br>
+      • जब internet आए — पूरा sync + family notification</p></div>
+  </div>
+  <div class="note" style="margin-top:16px;">
+    <b>Honest note:</b> SMS network coverage भी ज़रूरी है (0-2G काफी है)। Bilkul zero-network जगहों के लिए LoRa mesh या satellite fallback (जैसे Iridium) hardware add-on की ज़रूरत होगी — वह premium tier में होगा।
+  </div>
+  <div class="card" style="margin-top:16px;"><h3>Offline flow concept — simulation only</h3>
+    <button class="btn" onclick="simulateOffline()">View Offline Flow Simulation</button>
+    <div id="offSim" style="margin-top:12px;font-size:.85rem;"></div>
+  </div>
+</div>
+
+<footer>SurakshaAlert © 2026 — Portfolio demo only. Not connected to emergency services.</footer>
+
+<script>
+/* ---------- MASTER DATABASE ---------- */
+const STATIONS = [
+  {id:1, type:'Police', name:'City Police Station - Sadar', lat:26.91, lng:75.79, phone:'0141-2550100', district:'Jaipur'},
+  {id:2, type:'Police', name:'Highway Police Post - Km 42', lat:26.85, lng:75.65, phone:'0141-2550200', district:'Jaipur NH-48'},
+  {id:3, type:'Hospital', name:'SMS Govt Hospital', lat:26.90, lng:75.82, phone:'0141-2560291', district:'Jaipur'},
+  {id:4, type:'Hospital', name:'Trauma Center - Malpura', lat:26.28, lng:75.38, phone:'01427-223344', district:'Tonk'},
+  {id:5, type:'Police', name:'Rural Police Station - Malpura', lat:26.28, lng:75.37, phone:'01427-222101', district:'Tonk'},
+  {id:6, type:'Hospital', name:'District Hospital - Kishangarh', lat:26.57, lng:74.87, phone:'01463-240122', district:'Ajmer'},
+];
+const DB_KEY='suraksha_alerts_v1';
+
+/* ---------- HELPERS ---------- */
+function safeLoadDB(){
+  try {
+    const value=JSON.parse(localStorage.getItem(DB_KEY)||'[]');
+    return Array.isArray(value)?value:[];
+  } catch (error) {
+    localStorage.removeItem(DB_KEY);
+    return [];
+  }
+}
+function loadDB(){ return safeLoadDB(); }
+function saveDB(a){
+  try { localStorage.setItem(DB_KEY, JSON.stringify(a)); return true; }
+  catch (error) { log('Local storage unavailable. Demo alert could not be saved.','err'); return false; }
+}
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[char]);
+}
+function haversine(a,b,c,d){ const R=6371, x=(c-a)*Math.PI/180, y=(d-b)*Math.PI/180;
+  const h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;
+  return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)); }
+function nearest(lat,lng,type){ return STATIONS.filter(s=>s.type===type).map(s=>({...s,d:haversine(lat,lng,s.lat,s.lng)})).sort((a,b)=>a.d-b.d); }
+function log(msg,cls='info'){ const el=document.getElementById('log'); const t=new Date().toLocaleTimeString();
+  el.innerHTML += `<div class="${escapeHTML(cls)}">[${escapeHTML(t)}] ${escapeHTML(msg)}</div>`; el.scrollTop=el.scrollHeight; }
+function netStatus(){ const on=navigator.onLine;
+  document.getElementById('netDot').className='dot'+(on?'':' off');
+  document.getElementById('netTxt').textContent='Internet: '+(on?'CONNECTED':'OFFLINE');
+  log(on?'Browser reports an internet connection. Alerts remain local demo records.':'Browser is offline. Alerts remain local demo records.','warn'); }
+window.addEventListener('online',()=>netStatus()); window.addEventListener('offline',()=>netStatus());
+
+/* ---------- PAGES ---------- */
+function show(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='db') renderDB();
+  if(id==='dash') refreshStats();
+}
+
+/* ---------- GPS ---------- */
+function getGPS(onSuccess){ if(!navigator.geolocation){ log('Geolocation unsupported. Manual entry needed.','err'); if(onSuccess) onSuccess(null); return; }
+  log('Requesting GPS fix...','info');
+  navigator.geolocation.getCurrentPosition(p=>{ const c=`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
+    document.getElementById('gps').value=c;
+    document.getElementById('safetyGps').value=c;
+    renderNearbyFacilities(p.coords.latitude,p.coords.longitude);
+    log('GPS location obtained with permission: '+c,'ok'); if(onSuccess) onSuccess(c); },
+    e=>{ log('GPS failed: '+e.message+' — manual entry.','err'); if(onSuccess) onSuccess(null); }); }
+
+function readCoordinates(inputId){
+  const rawValues=(document.getElementById(inputId).value||'').split(',').map(value=>value.trim());
+  if(rawValues.length!==2||rawValues.some(value=>value==='')) return null;
+  const values=rawValues.map(Number);
+  if(!values.every(Number.isFinite)||values[0]<-90||values[0]>90||values[1]<-180||values[1]>180) return null;
+  return {lat:values[0],lng:values[1]};
+}
+
+function renderNearbyFacilities(lat,lng){
+  const police=nearest(lat,lng,'Police')[0];
+  const hospital=nearest(lat,lng,'Hospital')[0];
+  document.getElementById('nearestFacilities').innerHTML=[
+    police&&`<div>🚔 Nearest sample police listing: <b>${escapeHTML(police.name)}</b> — ${police.d.toFixed(1)} km (directory data unverified)</div>`,
+    hospital&&`<div>🏥 Nearest sample hospital listing: <b>${escapeHTML(hospital.name)}</b> — ${hospital.d.toFixed(1)} km (directory data unverified)</div>`
+  ].filter(Boolean).join('');
+}
+
+function getSafetyCoordinates(){
+  const coordinates=readCoordinates('safetyGps');
+  if(!coordinates){
+    document.getElementById('facilityResult').textContent='Enter valid coordinates as latitude, longitude or use Get My Location.';
+    return null;
+  }
+  renderNearbyFacilities(coordinates.lat,coordinates.lng);
+  return coordinates;
+}
+
+async function shareLocation(){
+  const coordinates=getSafetyCoordinates();
+  if(!coordinates) return;
+  const text=`My location: ${coordinates.lat}, ${coordinates.lng}`;
+  try {
+    if(navigator.share){
+      await navigator.share({title:'My location',text});
+      document.getElementById('facilityResult').textContent='Location share opened. Choose a trusted contact.';
+      return;
+    }
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      document.getElementById('facilityResult').textContent='Coordinates copied. Send them to a trusted contact or emergency operator.';
+      return;
+    }
+    document.getElementById('facilityResult').textContent=`Copy these coordinates manually: ${text}`;
+  } catch(error) {
+    if(error.name==='AbortError') return;
+    document.getElementById('facilityResult').textContent='Could not share automatically. Copy these coordinates manually: '+text;
+  }
+}
+
+function openMap(){
+  const coordinates=getSafetyCoordinates();
+  if(!coordinates) return;
+  const query=encodeURIComponent(`${coordinates.lat},${coordinates.lng}`);
+  window.open(`https://www.google.com/maps/search/?api=1&query=${query}`,'_blank','noopener,noreferrer');
+}
+
+/* ---------- SOS ---------- */
+function updateIncidentPreview(action='severity'){
+  const severity=document.getElementById('sev').value;
+  window.dispatchEvent(new CustomEvent('suraksha:incident-preview',{detail:{severity,action}}));
+}
+document.getElementById('sev').addEventListener('change',()=>{
+  const severity=document.getElementById('sev').value;
+  updateIncidentPreview();
+  document.getElementById('incidentBadge').textContent=`${severity} severity`;
+  document.getElementById('incidentStatus').textContent=`${severity} severity selected. Preview the impact to see the response visualization; no alert will be sent.`;
+});
+
+function triggerSOS(){
+  document.getElementById('sev').value='Critical';
+  updateIncidentPreview('impact');
+  document.getElementById('incidentBadge').textContent='Simulated impact';
+  document.getElementById('incidentStatus').textContent='Critical impact preview only. Review details, then save locally if desired. Call 112 for real emergencies.';
+  log('Critical impact preview displayed. No crash sensor or emergency dispatch was triggered.','warn');
+}
+
+function sendAlert(){
+  const coordinates=readCoordinates('gps');
+  if(!coordinates){
+    const r=document.getElementById('sendResult');
+    r.innerHTML='<div class="note" style="border-color:#ff8a80;"><b>Valid coordinates required to save this demo record.</b><br>Detect location or enter latitude, longitude.</div>';
+    log('Demo record not saved: valid coordinates are required.','err');
+    return;
+  }
+  const {lat,lng}=coordinates;
+  const sev=document.getElementById('sev').value;
+  const paxValue=Number(document.getElementById('pax').value);
+  if(!Number.isInteger(paxValue)||paxValue<1||paxValue>20){
+    document.getElementById('sendResult').innerHTML='<div class="note" style="border-color:#ff8a80;"><b>People involved must be between 1 and 20.</b></div>';
+    document.getElementById('pax').focus();
+    return;
+  }
+  const name=document.getElementById('dName').value||'Unknown';
+  const vnum=document.getElementById('vNum').value||'Not captured';
+  const pax=String(paxValue);
+  const notes=document.getElementById('notes').value||'-';
+  const np=nearest(lat,lng,'Police'), nh=nearest(lat,lng,'Hospital');
+  const targets=[np[0],np[1],nh[0],nh[1]].filter(Boolean);
+  const t='A'+Date.now().toString().slice(-6);
+  const alert={ id:t, time:new Date().toLocaleString(), lat,lng, severity:sev, driver:name, vehicle:vnum,
+    passengers:pax, notes, transport:'LOCAL-DEMO', status:'DEMO-SAVED',
+    sentTo:targets.map(x=>`${x.type}: ${x.name} (${x.d.toFixed(1)} km)`).join(' | ') };
+  const db=loadDB(); db.unshift(alert);
+  if(!saveDB(db)){
+    document.getElementById('sendResult').innerHTML='<div class="note" style="border-color:#ff8a80;"><b>Could not save this demo record.</b><br>No emergency services or contacts were notified.</div>';
+    return;
+  }
+  updateIncidentPreview('saved');
+  document.getElementById('incidentBadge').textContent='Demo record saved';
+  document.getElementById('incidentStatus').textContent='Demo record saved in this browser only. No responders or contacts were notified.';
+  log(`DEMO RECORD ${t} — ${sev} — saved in this browser only; no message sent.`,'warn');
+  const r=document.getElementById('sendResult');
+  r.innerHTML=`<div class="note" style="border-color:#69f0ae;">
+    <b>Demo record ${escapeHTML(t)} saved locally.</b><br><b>No emergency services or contacts were notified.</b><br>
+    Sample routing preview (not sent):<br>
+    ${targets.map(x=>`${x.type==='Police'?'🚔':'🏥'} <b>${escapeHTML(x.name)}</b> — ${x.d.toFixed(1)} km`).join('<br>')}
+    <br><br><span class="demo-label">Severity: ${escapeHTML(sev)} · People involved: ${escapeHTML(pax)} · GPS: ${lat.toFixed(4)}, ${lng.toFixed(4)}</span></div>`;
+  refreshStats();
+}
+
+/* ---------- SIMULATION ---------- */
+function simulateOffline(){
+  const out=document.getElementById('offSim');
+  out.innerHTML=`<div class="note"><b>Conceptual flow (not connected):</b><br>1. A real device detects network loss.<br>
+  2. A configured GSM module could queue an SMS to verified contacts.<br>
+  3. Delivery must be confirmed by the real messaging service.<br><br>
+  <b>This browser demo performs none of these steps. No SMS was sent and no alert was dispatched.</b></div>`;
+  log('Offline flow simulation displayed; no SMS or alert was sent.','warn');
+}
+
+/* ---------- RENDER ---------- */
+function refreshStats(){ const db=loadDB();
+  document.getElementById('stTotal').textContent=db.length;
+  document.getElementById('stCrit').textContent=db.filter(a=>a.severity==='Critical').length;
+  document.getElementById('stSent').textContent=db.length;
+  const first=db[0]; document.getElementById('stNear').textContent = first? first.sentTo.split('|')[0].trim() : '—'; }
+
+function renderDB(){
+  document.getElementById('stationTable').innerHTML =
+    `<tr><th>Type</th><th>Name</th><th>District</th><th>Phone</th><th>Coordinates</th></tr>` +
+    STATIONS.map(s=>`<tr><td>${s.type==='Police'?'🚔':'🏥'} ${s.type}</td><td>${escapeHTML(s.name)}</td><td>${escapeHTML(s.district)}</td><td>${escapeHTML(s.phone)}</td><td>${s.lat}, ${s.lng}</td></tr>`).join('');
+  const db=loadDB();
+  document.getElementById('alertTable').innerHTML = db.length?
+    `<tr><th>ID</th><th>Time</th><th>Severity</th><th>Driver</th><th>Vehicle</th><th>Transport</th><th>Sent To</th><th>Status</th></tr>` +
+    db.map(a=>`<tr><td>${escapeHTML(a.id)}</td><td>${escapeHTML(a.time)}</td><td><span class="pill ${a.severity==='Critical'?'crit':a.severity==='Major'?'pending':'sent'}">${escapeHTML(a.severity)}</span></td><td>${escapeHTML(a.driver)}</td><td>${escapeHTML(a.vehicle)}</td><td>${escapeHTML(a.transport)}</td><td>${escapeHTML(a.sentTo)}</td><td><span class="pill sent">${escapeHTML(a.status)}</span></td></tr>`).join('')
+    : '<tr><td style="color:#5b7692;">No alerts yet. SOS trigger करें।</td></tr>';
+  refreshStats();
+}
+function clearAlerts(){ localStorage.removeItem(DB_KEY); renderDB(); log('Alert DB cleared.','warn'); }
+
+/* ---------- INIT ---------- */
+netStatus(); log('SurakshaAlert system booted.','ok'); log('Offline replica of station DB loaded ('+STATIONS.length+' records).','info');
+refreshStats();
+</script>
+</body>
+</html>
